@@ -1,0 +1,38 @@
+DELIMITER $$
+CREATE PROCEDURE hms_GetIpId(IN IpNo VARCHAR(50))
+BEGIN
+  DECLARE FoundId   BIGINT   DEFAULT NULL;
+  DECLARE processed BOOLEAN  DEFAULT FALSE;
+  DECLARE lch       DATETIME DEFAULT NULL;
+  DECLARE CONTINUE HANDLER FOR NOT FOUND
+  SET FoundId = NULL;
+  SELECT Id, Processed, LastChangedUtc INTO FoundId, processed, lch FROM hms_IpInfo WHERE hms_IpInfo.IpNo = IpNo LIMIT 1;
+  IF FoundId IS NULL THEN
+    INSERT INTO hms_IpInfo (IpNo, LastChangedUtc, Processed) VALUES (IpNo, UTC_TIMESTAMP(), FALSE);
+    SET FoundId = LAST_INSERT_ID();
+  ELSEIF processed = TRUE AND DATE_ADD(lch, INTERVAL 180 DAY) > UTC_TIMESTAMP() THEN
+    -- Recheck hostname after 6 months
+    UPDATE hms_IpInfo SET Processed = FALSE WHERE Id = FoundId;
+  END IF;
+  SELECT FoundId AS IpId;
+END$$
+DELIMITER ;
+
+CREATE OR REPLACE VIEW hms_IpInfoView AS
+  SELECT i.Id, i.IpNo, i.HostName
+  FROM hms_IpInfo i;
+
+DELIMITER $$
+CREATE PROCEDURE hms_GetIpViewByIpId(IN IpId BIGINT)
+BEGIN
+  SELECT
+    v.Id,
+    v.IpNo,
+    v.HostName
+  FROM hms_IpInfoView AS v
+  WHERE v.Id = IpId;
+END$$
+DELIMITER ;
+
+
+

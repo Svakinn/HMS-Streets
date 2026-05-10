@@ -1,0 +1,12 @@
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\bin\Debug\net10.0\HmsData.Model.deps.json
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\bin\Debug\net10.0\HmsData.Model.dll
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\bin\Debug\net10.0\HmsData.Model.pdb
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\obj\Debug\net10.0\HmsData.Model.csproj.AssemblyReference.cache
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\obj\Debug\net10.0\HmsData.Model.GeneratedMSBuildEditorConfig.editorconfig
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\obj\Debug\net10.0\HmsData.Model.AssemblyInfoInputs.cache
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\obj\Debug\net10.0\HmsData.Model.AssemblyInfo.cs
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\obj\Debug\net10.0\HmsData.Model.csproj.CoreCompileInputs.cache
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\obj\Debug\net10.0\HmsData.Model.dll
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\obj\Debug\net10.0\refint\HmsData.Model.dll
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\obj\Debug\net10.0\HmsData.Model.pdb
+C:\tfssvaki\WebLit\HmsPump\HmsData\HmsData.Model\obj\Debug\net10.0\ref\HmsData.Model.dll
