@@ -1,0 +1,13 @@
+@HmsData.Api_HostAddress = http://localhost:5247
+
+### Get Random IP
+GET {{HmsData.Api_HostAddress}}/ipinfo/random
+Accept: application/json
+
+### Ensure Current IP
+GET {{HmsData.Api_HostAddress}}/ipinfo/ensure
+Accept: application/json
+
+### List IPs
+GET {{HmsData.Api_HostAddress}}/ipinfo/list
+Accept: application/json
