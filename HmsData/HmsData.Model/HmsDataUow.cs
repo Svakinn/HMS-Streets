@@ -26,4 +26,16 @@ public class HmsDataUow(IConfiguration cfg, string connectionName) : UowFactory<
 
    #endregion
 
+   #region routines
+
+   /// <summary>
+   /// Calls the BuildStreets stored procedure to populate the IcelandStreet table.
+   /// </summary>
+   public async Task BuildStreetsAsync()
+   {
+      await this.RunRoutineNonQueryAsync("hms", "BuildStreets");
+   }
+
+   #endregion
+
 }

@@ -17,7 +17,7 @@ namespace HmsData.Migrate
       /// </summary>
       /// <param name="args">
       /// Command-line arguments: [connName] [command]
-      /// command: check, createdb, migrate, import.
+      /// command: check, createdb, migrate, import, produce.
       /// </param>
       private static async Task Main(string[] args)
       {
@@ -90,6 +90,8 @@ namespace HmsData.Migrate
                await HandleDownload(configuration, connName);
             else if (command == "downloadwfs")
                await HandleDownloadWfs(configuration, connName);
+            else if (command == "produce")
+               await HandleProduce(configuration, connName);
             else
             {
                Console.WriteLine($"Unknown command: {command}");
@@ -122,6 +124,7 @@ namespace HmsData.Migrate
          Console.WriteLine("  import               Imports seed data.");
          Console.WriteLine("  download             Downloads and imports HMS Stadfangaskra data from CSV.");
          Console.WriteLine("  downloadwfs          Downloads and imports HMS Stadfangaskra data from WFS API.");
+         Console.WriteLine("  produce              Runs BuildStreets procedure and exports to IcelandStreet.csv.");
          Console.WriteLine("");
          Console.WriteLine("Examples:");
          Console.WriteLine("  HmsData.Migrate MyDb check");
@@ -277,6 +280,20 @@ namespace HmsData.Migrate
       {
          using var uow = new HmsDataUow(configuration, connName);
          await HmsWFSDownloadService.DownloadAsync(uow);
+      }
+
+      /// <summary>
+      /// Runs the BuildStreets procedure and exports the results to a CSV file.
+      /// </summary>
+      /// <param name="configuration">Application configuration.</param>
+      /// <param name="connName">Name of the connection to use.</param>
+      private static async Task HandleProduce(IConfiguration configuration, string connName)
+      {
+         using var uow = new HmsDataUow(configuration, connName);
+         Console.WriteLine("Executing BuildStreets procedure...");
+         await uow.BuildStreetsAsync();
+         Console.WriteLine("Procedure executed successfully.");
+         await ExportService.ExportIcelandStreetsAsync(uow);
       }
    }
 }

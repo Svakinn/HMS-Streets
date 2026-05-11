@@ -1,38 +1,74 @@
-DELIMITER $$
-CREATE PROCEDURE hms_GetIpId(IN IpNo VARCHAR(50))
+CREATE TABLE IF NOT EXISTS hms_IcelandStreet (
+    Id BIGINT AUTO_INCREMENT NOT NULL,
+    PostCode VARCHAR(30) NOT NULL,
+    Street VARCHAR(256) NOT NULL,
+    GeoLat DECIMAL(9, 6) NOT NULL,
+    GeoLong DECIMAL(9, 6) NOT NULL,
+    FirstGeoLat DECIMAL(9, 6) NOT NULL,
+    FirstGeoLong DECIMAL(9, 6) NOT NULL,
+    LastGeoLat DECIMAL(9, 6) NOT NULL,
+    LastGeoLong DECIMAL(9, 6) NOT NULL,
+    LastChangedUtc DATETIME(6) NOT NULL,
+    FromNo INT NOT NULL DEFAULT 0,
+    ToNo INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (Id)
+) ENGINE=InnoDB;
+
+DROP PROCEDURE IF EXISTS hms_BuildStreets;
+
+DELIMITER //
+
+CREATE PROCEDURE hms_BuildStreets()
 BEGIN
-  DECLARE FoundId   BIGINT   DEFAULT NULL;
-  DECLARE processed BOOLEAN  DEFAULT FALSE;
-  DECLARE lch       DATETIME DEFAULT NULL;
-  DECLARE CONTINUE HANDLER FOR NOT FOUND
-  SET FoundId = NULL;
-  SELECT Id, Processed, LastChangedUtc INTO FoundId, processed, lch FROM hms_IpInfo WHERE hms_IpInfo.IpNo = IpNo LIMIT 1;
-  IF FoundId IS NULL THEN
-    INSERT INTO hms_IpInfo (IpNo, LastChangedUtc, Processed) VALUES (IpNo, UTC_TIMESTAMP(), FALSE);
-    SET FoundId = LAST_INSERT_ID();
-  ELSEIF processed = TRUE AND DATE_ADD(lch, INTERVAL 180 DAY) > UTC_TIMESTAMP() THEN
-    -- Recheck hostname after 6 months
-    UPDATE hms_IpInfo SET Processed = FALSE WHERE Id = FoundId;
-  END IF;
-  SELECT FoundId AS IpId;
-END$$
+    -- Clear the table if not empty
+    TRUNCATE TABLE hms_IcelandStreet;
+
+    -- Temporary table to hold street boundaries and middle point
+    INSERT INTO hms_IcelandStreet
+    (
+        PostCode, Street,
+        GeoLat, GeoLong,
+        FirstGeoLat, FirstGeoLong,
+        LastGeoLat, LastGeoLong,
+        LastChangedUtc,
+        FromNo, ToNo
+    )
+    WITH StreetBounds AS (
+        SELECT
+            PostCode,
+            Street,
+            MIN(StreetNo) as MinNo,
+            MAX(StreetNo) as MaxNo,
+            (MIN(StreetNo) + MAX(StreetNo)) / 2 as MidNo
+        FROM hms_Feature
+        WHERE StreetNo > 0
+        GROUP BY PostCode, Street
+    ),
+    StreetDetails AS (
+        SELECT
+            sb.PostCode,
+            sb.Street,
+            sb.MinNo,
+            sb.MaxNo,
+            -- First house
+            (SELECT GeoLat FROM hms_Feature f WHERE f.PostCode = sb.PostCode AND f.Street = sb.Street AND f.StreetNo = sb.MinNo ORDER BY f.ExternalId LIMIT 1) as FirstLat,
+            (SELECT GeoLong FROM hms_Feature f WHERE f.PostCode = sb.PostCode AND f.Street = sb.Street AND f.StreetNo = sb.MinNo ORDER BY f.ExternalId LIMIT 1) as FirstLong,
+            -- Last house
+            (SELECT GeoLat FROM hms_Feature f WHERE f.PostCode = sb.PostCode AND f.Street = sb.Street AND f.StreetNo = sb.MaxNo ORDER BY f.ExternalId LIMIT 1) as LastLat,
+            (SELECT GeoLong FROM hms_Feature f WHERE f.PostCode = sb.PostCode AND f.Street = sb.Street AND f.StreetNo = sb.MaxNo ORDER BY f.ExternalId LIMIT 1) as LastLong,
+            -- Middle house (closest to MidNo)
+            (SELECT GeoLat FROM hms_Feature f WHERE f.PostCode = sb.PostCode AND f.Street = sb.Street ORDER BY ABS(f.StreetNo - sb.MidNo), f.ExternalId LIMIT 1) as MidLat,
+            (SELECT GeoLong FROM hms_Feature f WHERE f.PostCode = sb.PostCode AND f.Street = sb.Street ORDER BY ABS(f.StreetNo - sb.MidNo), f.ExternalId LIMIT 1) as MidLong
+        FROM StreetBounds sb
+    )
+    SELECT
+        PostCode, Street,
+        MidLat, MidLong,
+        FirstLat, FirstLong,
+        LastLat, LastLong,
+        UTC_TIMESTAMP(6),
+        MinNo, MaxNo
+    FROM StreetDetails;
+END //
+
 DELIMITER ;
-
-CREATE OR REPLACE VIEW hms_IpInfoView AS
-  SELECT i.Id, i.IpNo, i.HostName
-  FROM hms_IpInfo i;
-
-DELIMITER $$
-CREATE PROCEDURE hms_GetIpViewByIpId(IN IpId BIGINT)
-BEGIN
-  SELECT
-    v.Id,
-    v.IpNo,
-    v.HostName
-  FROM hms_IpInfoView AS v
-  WHERE v.Id = IpId;
-END$$
-DELIMITER ;
-
-
-
